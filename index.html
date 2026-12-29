@@ -1,0 +1,2364 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Никита Шмелёв — Автоматизация данных, n8n и управленческий BI (РФ / РК)</title>
+  <meta name="description" content="Рабочие демо-прототипы автоматизации цен и маржи, ИИ-квалификации заявок в CRM и утренней автосводки собственника на self-hosted n8n. Работа с РФ и Казахстаном." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f6f6ee" id="metaThemeColor" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23214e38'/%3E%3Cpath d='M9 17.5l4.2 4.2L23 11.5' fill='none' stroke='%23d2e39c' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      var d = document.documentElement;
+      var t = null;
+      try { t = localStorage.getItem('portfolio_theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = 'light';
+      d.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    /* Палитра и пропорции в стиле Ownwise Practice Desk (platform_mvp) */
+    :root {
+      --desk-bg: #f6f6ee;
+      --desk-surface: #fdfdf8;
+      --desk-subtle: #edf0e6;
+      --desk-selected: #e4ebdb;
+      --desk-border: #d7ddcc;
+      --desk-control: #818f79;
+      --desk-ink: #1d2a22;
+      --desk-muted: #4d5d50;
+      --desk-accent: #254e3b;
+      --desk-action: #214e38;
+      --desk-action-hover: #183c2a;
+      --desk-on-action: #fffef9;
+      --desk-highlight: #e0ebc2;
+      --desk-focus: #385e28;
+      --desk-result: #e7edda;
+      --desk-danger: #963a2b;
+      --desk-danger-bg: #f7ece6;
+      --desk-success: #245b3a;
+      --desk-success-bg: #e7efdf;
+      --desk-shadow: 0 20px 60px -42px rgb(30 48 31 / 35%);
+      --desk-modal-shadow: 0 24px 64px rgb(19 29 23 / 28%);
+      --desk-card-radius: 14px;
+      --desk-control-radius: 8px;
+      --desk-width: 1120px;
+      --backdrop: rgb(19 29 23 / 52%);
+      --font: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      --font-mono: 'Martian Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+      --tag-fill: #d2e39c;
+      --tag-mark: #202d1c;
+      color-scheme: light;
+    }
+
+    html[data-theme="dark"] {
+      --desk-bg: #131d17;
+      --desk-surface: #1b2920;
+      --desk-subtle: #222f25;
+      --desk-selected: #303f2c;
+      --desk-border: #3a4a3c;
+      --desk-control: #85977e;
+      --desk-ink: #f5f5f5;
+      --desk-muted: #cbd0ce;
+      --desk-accent: #c6d99d;
+      --desk-action: #d2e39c;
+      --desk-action-hover: #e0edb5;
+      --desk-on-action: #202d1c;
+      --desk-highlight: #32432f;
+      --desk-focus: #cfe589;
+      --desk-result: #263625;
+      --desk-danger: #ffb5a5;
+      --desk-danger-bg: #3d2a25;
+      --desk-success: #bce0a9;
+      --desk-success-bg: #273b28;
+      --desk-shadow: none;
+      --desk-modal-shadow: 0 24px 64px rgb(0 0 0 / 55%);
+      --backdrop: rgb(0 0 0 / 68%);
+      --tag-fill: #d2e39c;
+      --tag-mark: #202d1c;
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 84px;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      font-size: 1.03125rem;
+      line-height: 1.52;
+      color: var(--desk-ink);
+      background: var(--desk-bg);
+      font-variant-numeric: lining-nums;
+      overflow-x: clip;
+    }
+
+    h1, h2, h3, h4 {
+      line-height: 1.16;
+      margin: 0 0 0.45em;
+    }
+
+    h1, h2 {
+      font-weight: 750;
+      letter-spacing: -0.03em;
+    }
+
+    p, ul, ol, dl, figure {
+      margin: 0 0 0.85em;
+    }
+
+    a {
+      color: var(--desk-accent);
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    strong {
+      font-weight: 720;
+    }
+
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    img, svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--desk-focus);
+      outline-offset: 2px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+
+    .skip-link {
+      position: fixed;
+      left: 12px;
+      top: -64px;
+      z-index: 120;
+      padding: 10px 14px;
+      border: 2px solid var(--desk-action);
+      border-radius: var(--desk-control-radius);
+      background: var(--desk-surface);
+      color: var(--desk-ink);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      top: 12px;
+    }
+
+    .draft-notice {
+      background: var(--desk-highlight);
+      border-bottom: 1px solid var(--desk-control);
+      color: var(--desk-ink);
+      font-size: 0.875rem;
+    }
+
+    .draft-notice__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      flex-wrap: wrap;
+    }
+
+    .draft-notice__close {
+      min-height: 32px;
+      padding: 4px 10px;
+      border: 1px solid var(--desk-control);
+      border-radius: 6px;
+      background: var(--desk-surface);
+      color: var(--desk-ink);
+      font: inherit;
+      font-size: 0.8125rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .draft-notice__close:hover {
+      background: var(--desk-subtle);
+    }
+
+    .desk-shell {
+      width: min(var(--desk-width), calc(100% - 48px));
+      margin-inline: auto;
+    }
+
+    /* ---------- Header (Practice Desk 3-col grid) ---------- */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--desk-bg);
+      border-bottom: 1px solid var(--desk-border);
+    }
+
+    .site-header__inner {
+      display: grid;
+      grid-template-columns: minmax(150px, 1fr) auto minmax(max-content, 1fr);
+      align-items: center;
+      gap: 12px;
+      min-height: 70px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      justify-self: start;
+      color: var(--desk-ink);
+      text-decoration: none;
+      font-weight: 760;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand:hover {
+      text-decoration: none;
+    }
+
+    .brand__mark {
+      width: 34px;
+      height: 24px;
+      flex: none;
+    }
+
+    .site-header__nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .site-header__nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--desk-muted);
+      font-size: 0.9375rem;
+      font-weight: 650;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .site-header__nav a:hover {
+      color: var(--desk-ink);
+      text-decoration: underline;
+      text-underline-offset: 0.3em;
+    }
+
+    .site-header__end {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-self: end;
+    }
+
+    .desk-eyebrow {
+      margin: 0;
+      color: var(--desk-accent);
+      font-size: 0.8125rem;
+      font-weight: 760;
+      line-height: 1.35;
+      letter-spacing: 0.082em;
+      text-transform: uppercase;
+    }
+
+    /* ---------- Buttons & Tags ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 18px;
+      border: 2px solid transparent;
+      border-radius: var(--desk-control-radius);
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.2;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      background: none;
+      color: inherit;
+      white-space: nowrap;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:hover {
+      text-decoration: none;
+    }
+
+    .btn--primary {
+      background: var(--desk-action);
+      color: var(--desk-on-action);
+    }
+
+    .btn--primary:hover {
+      background: var(--desk-action-hover);
+      color: var(--desk-on-action);
+    }
+
+    .btn--secondary {
+      background: var(--desk-subtle);
+      color: var(--desk-accent);
+      border-color: var(--desk-control);
+    }
+
+    .btn--secondary:hover {
+      background: var(--desk-selected);
+      border-color: var(--desk-accent);
+    }
+
+    .btn--ghost {
+      border: 1px solid var(--desk-control);
+      background: var(--desk-surface);
+      color: var(--desk-ink);
+      font-weight: 650;
+    }
+
+    .btn--ghost:hover {
+      background: var(--desk-subtle);
+    }
+
+    .btn--small {
+      min-height: 42px;
+      padding: 6px 13px;
+      font-size: 0.89rem;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 6px 12px;
+      border: 1px solid var(--desk-control);
+      border-radius: var(--desk-control-radius);
+      background: var(--desk-surface);
+      color: var(--desk-ink);
+      font: inherit;
+      font-size: 0.89rem;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .theme-toggle:hover {
+      background: var(--desk-subtle);
+    }
+
+    .theme-toggle svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: var(--desk-subtle);
+      color: var(--desk-accent);
+      border: 1px solid var(--desk-border);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .tag--demo {
+      background: var(--desk-highlight);
+      color: var(--desk-accent);
+      border-color: var(--desk-control);
+    }
+
+    .tag--ok {
+      background: var(--desk-success-bg);
+      color: var(--desk-success);
+      border-color: color-mix(in srgb, var(--desk-success) 35%, transparent);
+    }
+
+    .tag--bad {
+      background: var(--desk-danger-bg);
+      color: var(--desk-danger);
+      border-color: color-mix(in srgb, var(--desk-danger) 35%, transparent);
+    }
+
+    .tag--solid {
+      background: var(--desk-action);
+      color: var(--desk-on-action);
+      border-color: transparent;
+    }
+
+    .note {
+      font-size: 0.9rem;
+      color: var(--desk-muted);
+    }
+
+    /* ---------- Hero (2 columns + Preview Desk Card) ---------- */
+    .desk-hero {
+      display: grid;
+      grid-template-columns: 0.99fr 1fr;
+      align-items: center;
+      gap: clamp(32px, 5.5vw, 76px);
+      padding-block: 56px 48px;
+    }
+
+    .desk-hero__copy {
+      padding-bottom: 6px;
+    }
+
+    .desk-hero h1 {
+      margin: 14px 0 20px;
+      font-size: clamp(2.35rem, 4.9vw, 4.1rem);
+      font-weight: 750;
+      line-height: 1.02;
+      letter-spacing: -0.048em;
+    }
+
+    .desk-hero h1 span {
+      display: block;
+      color: var(--desk-accent);
+    }
+
+    .desk-hero__lead {
+      max-width: 39ch;
+      margin-bottom: 24px;
+      color: var(--desk-muted);
+      font-size: clamp(1.0625rem, 1.55vw, 1.25rem);
+      line-height: 1.46;
+    }
+
+    .intro__actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin: 0;
+    }
+
+    .desk-hero__start {
+      min-height: 58px;
+      min-width: 15.5rem;
+      justify-content: space-between;
+      gap: 16px;
+      padding-inline: 20px;
+      font-size: 1.0625rem;
+    }
+
+    .desk-hero__start::after {
+      content: '';
+      width: 18px;
+      height: 16px;
+      flex: none;
+      background: currentColor;
+      clip-path: polygon(0 43%, 72% 43%, 46% 12%, 56% 2%, 100% 50%, 56% 98%, 46% 88%, 72% 57%, 0 57%);
+    }
+
+    .intro__free {
+      margin: 12px 0 0;
+      color: var(--desk-muted);
+      font-size: 0.875rem;
+    }
+
+    .desk-preview {
+      min-width: 0;
+      padding: 20px;
+      border: 1px solid var(--desk-border);
+      border-radius: 15px;
+      background: var(--desk-surface);
+      box-shadow: var(--desk-shadow);
+    }
+
+    .desk-preview__head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .desk-preview__head p {
+      margin: 0;
+    }
+
+    .desk-preview h2 {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+      line-height: 1.14;
+      font-weight: 740;
+      letter-spacing: -0.028em;
+    }
+
+    .menu-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 6px 12px;
+      border: 1px solid var(--desk-control);
+      border-radius: var(--desk-control-radius);
+      background: var(--desk-surface);
+      color: var(--desk-ink);
+      font: inherit;
+      font-size: 0.89rem;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .menu-toggle:hover {
+      background: var(--desk-subtle);
+    }
+
+    .menu-toggle svg {
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    .mobile-menu-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .mobile-menu-panel a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 46px;
+      padding: 10px 14px;
+      border: 1px solid var(--desk-border);
+      border-radius: var(--desk-control-radius);
+      background: var(--desk-bg);
+      color: var(--desk-ink);
+      font-weight: 680;
+      text-decoration: none;
+    }
+
+    .mobile-menu-panel a:hover {
+      background: var(--desk-subtle);
+      border-color: var(--desk-accent);
+    }
+
+    .preview-shot-btn {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 1px solid var(--desk-border);
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--desk-subtle);
+      cursor: zoom-in;
+    }
+
+    .preview-shot-btn::after {
+      content: '⤢';
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--desk-control);
+      background: color-mix(in srgb, var(--desk-surface) 90%, transparent);
+      color: var(--desk-ink);
+      font-size: 0.95rem;
+      font-weight: 700;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+
+    .preview-shot-btn:is(:hover, :focus-visible)::after {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      .preview-shot-btn::after {
+        opacity: 0.92;
+      }
+    }
+
+    .preview-shot-btn:hover {
+      border-color: var(--desk-accent);
+    }
+
+    .preview-shot-btn img {
+      width: 100%;
+      height: auto;
+    }
+
+    .desk-preview__facts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 14px 0;
+      margin: 0;
+    }
+
+    .desk-preview__facts > div + div {
+      padding-left: 12px;
+      border-left: 1px solid var(--desk-border);
+    }
+
+    .desk-preview__facts dt {
+      margin: 0 0 2px;
+      color: var(--desk-muted);
+      font-size: 0.8125rem;
+    }
+
+    .desk-preview__facts dd {
+      margin: 0;
+      font-weight: 700;
+      font-size: 0.98rem;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .desk-preview__question {
+      padding: 12px 14px;
+      margin: 0;
+      border-radius: 7px;
+      background: var(--desk-subtle);
+      font-size: 0.95rem;
+      line-height: 1.38;
+      font-weight: 660;
+      color: var(--desk-ink);
+    }
+
+    /* ---------- Worked Economics Strip (.desk-example) ---------- */
+    .desk-example {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.17fr);
+      align-items: center;
+      gap: 22px;
+      padding: 24px 28px;
+      border: 1px solid var(--desk-border);
+      border-radius: var(--desk-card-radius);
+      background: var(--desk-subtle);
+    }
+
+    .desk-example h2 {
+      margin: 5px 0 0;
+      font-size: clamp(1.35rem, 2.3vw, 1.65rem);
+      font-weight: 740;
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+    }
+
+    .desk-example a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .desk-example__values {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.05fr;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+    }
+
+    .desk-example__values > div {
+      min-width: 0;
+      padding: 12px;
+    }
+
+    .desk-example__values dt {
+      margin: 0 0 5px;
+      color: var(--desk-muted);
+      font-size: 0.8125rem;
+      line-height: 1.25;
+    }
+
+    .desk-example__values dd {
+      margin: 0;
+      font: 700 clamp(1.05rem, 2vw, 1.55rem)/1.12 var(--font);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .desk-example__values .desk-example__output {
+      padding: 14px;
+      background: var(--desk-highlight);
+      border-radius: 8px;
+    }
+
+    .desk-example__output dd {
+      color: var(--desk-accent);
+      font-size: clamp(1.45rem, 2.8vw, 2.15rem);
+    }
+
+    .desk-example__output dd span {
+      margin-left: 4px;
+      font: 600 0.85rem/1 var(--font);
+    }
+
+    /* ---------- Alternating Sections ---------- */
+    .home {
+      margin-top: clamp(32px, 4.5vw, 56px);
+    }
+
+    .home > section {
+      position: relative;
+      padding-block: clamp(36px, 5.5vw, 68px);
+      border-top: 1px solid var(--desk-border);
+    }
+
+    .section--subtle {
+      background: var(--desk-subtle);
+    }
+
+    .home-heading {
+      max-width: 66ch;
+      margin-bottom: 28px;
+    }
+
+    .home-h2 {
+      margin: 6px 0 12px;
+      font-size: clamp(1.8rem, 3.6vw, 2.85rem);
+      font-weight: 750;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+    }
+
+    .home-heading p:not(.desk-eyebrow) {
+      color: var(--desk-muted);
+      margin-bottom: 0;
+    }
+
+    /* ---------- Cases (.case__grid + .verbs + .case__example) ---------- */
+    .cases-list {
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    .case-item {
+      padding-top: 28px;
+      border-top: 1px solid var(--desk-border);
+    }
+
+    .case-item:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .case__grid {
+      display: grid;
+      align-items: start;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      gap: clamp(22px, 4vw, 52px);
+    }
+
+    .case-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .case-title {
+      margin: 0 0 16px;
+      font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+      font-weight: 750;
+      line-height: 1.15;
+      letter-spacing: -0.028em;
+    }
+
+    .verbs {
+      margin: 0 0 16px;
+    }
+
+    .verbs > div {
+      display: grid;
+      grid-template-columns: minmax(5.6rem, max-content) minmax(0, 1fr);
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--desk-border);
+    }
+
+    .verbs dt {
+      font-weight: 740;
+      font-size: 0.94rem;
+      color: var(--desk-ink);
+    }
+
+    .verbs dd {
+      margin: 0;
+      color: var(--desk-muted);
+      font-size: 0.95rem;
+    }
+
+    .verbs dd strong {
+      color: var(--desk-ink);
+    }
+
+    .case-meta-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 14px 0 16px;
+      padding: 12px 14px;
+      border-radius: var(--desk-control-radius);
+      background: var(--desk-surface);
+      border: 1px solid var(--desk-border);
+    }
+
+    .case-meta-row span {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--desk-muted);
+      margin-bottom: 2px;
+    }
+
+    .case-meta-row strong {
+      font-size: 0.96rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .case-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .case-hint {
+      margin: 8px 0 0;
+      font-size: 0.85rem;
+      color: var(--desk-muted);
+    }
+
+    .case__own {
+      min-width: 0;
+      padding: clamp(16px, 2.5vw, 24px);
+      border: 1px solid var(--desk-border);
+      border-radius: var(--desk-card-radius);
+      background: var(--desk-surface);
+      box-shadow: var(--desk-shadow);
+    }
+
+    .case__example {
+      margin: 14px 0 0;
+      padding: 13px 15px;
+      border-radius: var(--desk-control-radius);
+      background: var(--desk-result);
+    }
+
+    .case__example-title {
+      margin: 0 0 10px;
+      color: var(--desk-accent);
+      font-size: 0.8125rem;
+      font-weight: 760;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .case__stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 0;
+    }
+
+    .case__stats dt {
+      font-size: 0.78rem;
+      color: var(--desk-muted);
+      line-height: 1.25;
+      margin-bottom: 3px;
+    }
+
+    .case__stats dd {
+      margin: 0;
+      font-weight: 740;
+      font-size: 0.96rem;
+      color: var(--desk-accent);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .case__stats dd.is-danger {
+      color: var(--desk-danger);
+    }
+
+    .case__stats dd.is-ok {
+      color: var(--desk-success);
+    }
+
+    .case-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin: 10px 0 0;
+      font-size: 0.84rem;
+      color: var(--desk-muted);
+    }
+
+    .case-caption .mono {
+      flex-shrink: 0;
+      white-space: nowrap;
+      color: var(--desk-accent);
+      font-weight: 650;
+    }
+
+    .media-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .svg-frame {
+      border: 1px solid var(--desk-border);
+      border-radius: 10px;
+      background: var(--desk-subtle);
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .svg-frame svg {
+      width: 100%;
+      height: auto;
+    }
+
+    /* ---------- 4 Connected Steps (.steps__list from home.css) ---------- */
+    .steps__list {
+      --step-size: 48px;
+      --step-gap: clamp(16px, 2.4vw, 28px);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--step-gap);
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .steps__list li {
+      position: relative;
+      min-width: 0;
+    }
+
+    .steps__list li:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(var(--step-size) / 2 - 1px);
+      inset-inline: calc(var(--step-size) + 8px) calc(8px - var(--step-gap));
+      height: 2px;
+      background: var(--desk-control);
+    }
+
+    .step__n {
+      display: grid;
+      place-items: center;
+      width: var(--step-size);
+      height: var(--step-size);
+      border-radius: var(--desk-control-radius);
+      color: var(--desk-on-action);
+      background: var(--desk-action);
+      font: 650 1.35rem/1 var(--font-mono);
+    }
+
+    .steps__list h3 {
+      margin: 14px 0 6px;
+      font-size: 1.15rem;
+      font-weight: 740;
+    }
+
+    .steps__list p {
+      margin: 0;
+      color: var(--desk-muted);
+      font-size: 0.94rem;
+    }
+
+    /* ---------- Production rows (.topic-block from home.css) ---------- */
+    .topic-block {
+      display: grid;
+      grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 10px 24px;
+      padding: 20px 0;
+      border-top: 1px solid var(--desk-border);
+    }
+
+    .topic-block:last-child {
+      border-bottom: 1px solid var(--desk-border);
+    }
+
+    .topic-block__n {
+      margin: 0;
+      color: var(--desk-muted);
+      font-size: 0.9375rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topic-block__title {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      font-weight: 740;
+      letter-spacing: -0.02em;
+    }
+
+    .topic-block__desc {
+      margin: 0;
+      color: var(--desk-muted);
+      font-size: 0.96rem;
+      max-width: 62ch;
+    }
+
+    .topic-block__action {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    /* ---------- Pricing (.offer + .offer__blocks + .topics__pack) ---------- */
+    .offer__blocks {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .offer__block {
+      padding: 20px 18px;
+      border: 1px solid var(--desk-border);
+      border-radius: var(--desk-card-radius);
+      background: var(--desk-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .offer__block--featured {
+      border: 2px solid var(--desk-action);
+      background: var(--desk-result);
+    }
+
+    .offer__block-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 750;
+    }
+
+    .pack-price__amount {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -0.04em;
+      color: var(--desk-accent);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pack-price__kzt {
+      font-size: 0.9rem;
+      font-weight: 650;
+      color: var(--desk-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .offer__outcomes {
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 0.91rem;
+      color: var(--desk-muted);
+    }
+
+    .offer__outcomes li {
+      position: relative;
+      padding-left: 1.45em;
+    }
+
+    .offer__outcomes li + li {
+      margin-top: 7px;
+    }
+
+    .offer__outcomes li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      font-weight: 750;
+      color: var(--desk-accent);
+    }
+
+    .topics__pack {
+      margin: 0;
+      padding: 12px 16px;
+      border-left: 3px solid var(--desk-accent);
+      background: var(--desk-surface);
+      border-radius: 0 var(--desk-control-radius) var(--desk-control-radius) 0;
+      color: var(--desk-muted);
+      font-size: 0.94rem;
+    }
+
+    /* ---------- FAQ (.faq__grid + .qa) ---------- */
+    .faq__grid {
+      display: grid;
+      align-items: start;
+      grid-template-columns: minmax(0, 0.56fr) minmax(0, 1fr);
+      gap: clamp(24px, 5vw, 68px);
+    }
+
+    .qa {
+      border-bottom: 1px solid var(--desk-border);
+    }
+
+    .qa:first-child {
+      border-top: 1px solid var(--desk-border);
+    }
+
+    .qa__q {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 48px;
+      padding: 12px 10px;
+      margin-inline: -10px;
+      border-radius: var(--desk-control-radius);
+      color: var(--desk-accent);
+      font-weight: 720;
+      cursor: pointer;
+      list-style: none;
+      transition: background-color 0.14s ease;
+    }
+
+    .qa__q::-webkit-details-marker {
+      display: none;
+    }
+
+    .qa__q::after {
+      content: '+';
+      flex: none;
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--desk-accent);
+    }
+
+    .qa[open] > .qa__q::after {
+      content: '−';
+    }
+
+    .qa__q:hover {
+      background: var(--desk-subtle);
+    }
+
+    .qa__a {
+      max-width: 64ch;
+      padding: 0 0 14px;
+      margin: 0;
+      color: var(--desk-muted);
+      font-size: 0.96rem;
+    }
+
+    /* ---------- Final CTA & Footer ---------- */
+    .final__inner {
+      display: grid;
+      align-items: center;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px 36px;
+    }
+
+    .final__inner p {
+      color: var(--desk-muted);
+      margin: 0;
+      max-width: 58ch;
+    }
+
+    .final__actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--desk-border);
+      padding: 24px 0 36px;
+      font-size: 0.9rem;
+      color: var(--desk-muted);
+      background: var(--desk-bg);
+    }
+
+    .site-footer__links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin-bottom: 12px;
+    }
+
+    .site-footer p {
+      margin: 0 0 0.35em;
+    }
+
+    /* ---------- Modals ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--backdrop);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-dialog {
+      background: var(--desk-surface);
+      border: 1px solid var(--desk-control);
+      border-radius: var(--desk-card-radius);
+      width: 100%;
+      max-width: 1040px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--desk-modal-shadow);
+    }
+
+    .modal-dialog--narrow {
+      max-width: 520px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--desk-border);
+      background: var(--desk-subtle);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 720;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-body img {
+      max-width: 100%;
+      max-height: 75vh;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--desk-border);
+    }
+
+    .modal-body video {
+      width: 100%;
+      max-height: 70vh;
+      border-radius: 8px;
+      background: #000000;
+      border: 1px solid var(--desk-border);
+    }
+
+    .modal-fallback {
+      width: 100%;
+      padding: 14px 16px;
+      border-left: 4px solid var(--desk-action);
+      border-radius: 0 var(--desk-control-radius) var(--desk-control-radius) 0;
+      background: var(--desk-result);
+      color: var(--desk-ink);
+      font-size: 0.94rem;
+    }
+
+    .modal-info-text {
+      width: 100%;
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--desk-ink);
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1040px) {
+      .offer__blocks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .case__grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .site-header__inner {
+        display: flex;
+        justify-content: space-between;
+      }
+      .site-header__nav {
+        display: none;
+      }
+      .menu-toggle {
+        display: inline-flex;
+      }
+      .desk-hero,
+      .desk-example,
+      .faq__grid,
+      .final__inner,
+      .topic-block {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .topic-block__action {
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .desk-shell {
+        width: calc(100% - 32px);
+      }
+      .site-header__inner {
+        min-height: 62px;
+        gap: 8px;
+      }
+      .desk-hero {
+        padding-block: 28px 26px;
+        gap: 22px;
+      }
+      .desk-hero h1 {
+        font-size: clamp(2.1rem, 10.5vw, 3.2rem);
+      }
+      .desk-example {
+        padding: 18px;
+      }
+      .desk-example__values {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .desk-example__values .desk-example__output {
+        grid-column: 1 / -1;
+      }
+      .steps__list {
+        --step-size: 44px;
+        --step-gap: 16px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .steps__list li {
+        display: grid;
+        grid-template-columns: var(--step-size) minmax(0, 1fr);
+        gap: 14px;
+        align-items: start;
+      }
+      .steps__list li:not(:last-child)::after {
+        inset-block: calc(var(--step-size) + 4px) calc(4px - var(--step-gap));
+        inset-inline: calc(var(--step-size) / 2 - 1px) auto;
+        width: 2px;
+        height: auto;
+      }
+      .steps__list h3 {
+        margin-top: 0;
+      }
+      .theme-toggle__label,
+      .header-tg__label,
+      .menu-toggle__label {
+        display: none;
+      }
+      .theme-toggle,
+      .menu-toggle {
+        padding: 6px 10px;
+      }
+      .header-tg {
+        padding: 6px 12px;
+      }
+      .final__actions {
+        width: 100%;
+      }
+      .final__actions .btn {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .offer__blocks,
+      .case-meta-row,
+      .desk-preview__facts {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .case__stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .case__stats > div:last-child {
+        grid-column: 1 / -1;
+      }
+      .desk-preview__facts > div + div {
+        padding-left: 0;
+        padding-top: 8px;
+        border-left: 0;
+        border-top: 1px solid var(--desk-border);
+      }
+      .verbs > div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3px;
+      }
+      .intro__actions .btn,
+      .case-actions .btn,
+      .final__actions .btn {
+        width: 100%;
+        white-space: normal;
+      }
+      .tag {
+        white-space: normal;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
+
+  <aside class="draft-notice" id="draftNotice" hidden aria-label="Уведомление режима предпросмотра">
+    <div class="desk-shell draft-notice__inner">
+      <span><strong>Локальный предпросмотр:</strong> в <code>PORTFOLIO_CONFIG</code> остались плейсхолдеры (<span id="draftPlaceholdersList">Telegram и ссылки видео</span>). Полоса скроется автоматически после их замены перед публикацией.</span>
+      <button type="button" class="draft-notice__close" id="draftNoticeClose">Скрыть</button>
+    </div>
+  </aside>
+
+  <header class="site-header" id="top">
+    <div class="desk-shell site-header__inner">
+      <a class="brand" href="#main">
+        <svg class="brand__mark" viewBox="0 0 36 24" aria-hidden="true" focusable="false">
+          <rect x="0.5" y="0.5" width="35" height="23" rx="6" fill="var(--tag-fill)" />
+          <path d="M10.5 12.6l4.6 4.6 10.4-10.2" fill="none" stroke="var(--tag-mark)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Никита Шмелёв</span>
+      </a>
+
+      <nav class="site-header__nav" aria-label="Навигация">
+        <a href="#cases">3 демо-кейса</a>
+        <a href="#process">Как работаю</a>
+        <a href="#production">Продакшн</a>
+        <a href="#pricing">Цены</a>
+        <a href="#faq">Вопросы</a>
+      </nav>
+
+      <div class="site-header__end">
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Переключить тему">
+          <svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path>
+          </svg>
+          <span class="theme-toggle__label" id="themeLabel">Тёмная</span>
+        </button>
+        <a class="btn btn--primary btn--small header-tg" href="#contact" data-tg-link="true" aria-label="Написать в Telegram">
+          <span aria-hidden="true">✈</span>
+          <span class="header-tg__label">Telegram</span>
+        </a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded="false" aria-controls="mobileMenuModal">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+          <span class="menu-toggle__label">Меню</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- Hero (Ownwise Practice Desk layout) -->
+    <section class="desk-shell desk-hero" aria-labelledby="hero-title">
+      <div class="desk-hero__copy">
+        <p class="desk-eyebrow">Self-hosted n8n · API · управленческий BI · РФ и РК</p>
+        <h1 id="hero-title">Автоматизирую цифры,<span>маржу и заявки.</span></h1>
+        <p class="desk-hero__lead">
+          Убираю ручной Excel и потери лидов на вашем сервере — без дорогих подписок Make/Zapier и платы за каждую операцию. С проверкой сбоев и экономикой в&nbsp;₽ и&nbsp;₸.
+        </p>
+        <div class="intro__actions">
+          <a class="btn btn--primary desk-hero__start" href="#cases">Смотреть 3 демо-кейса</a>
+          <a class="btn btn--secondary" href="#contact" data-tg-link="true">Обсудить задачу</a>
+        </div>
+        <p class="intro__free">Пилот 1–2 часа на фрагменте вашей задачи — бесплатно. Оплата по этапам в&nbsp;₽ или&nbsp;₸.</p>
+      </div>
+
+      <article class="desk-preview" aria-labelledby="preview-title">
+        <header class="desk-preview__head">
+          <p class="desk-eyebrow">Сводный BI · 90 дней</p>
+          <span class="tag tag--demo">Демо-данные</span>
+          <h2 id="preview-title">Единая картина цифр без ручного Excel</h2>
+        </header>
+        <button type="button" class="preview-shot-btn" data-lightbox-src="media/datalens_demo_dashboard.png" data-lightbox-title="Сводный управленческий BI (90 дней, 300 строк, сверка 0.00% с таблицей)">
+          <img src="media/datalens_demo_dashboard.png" alt="Скриншот сводного управленческого дашборда за 90 дней: выручка, прибыль, маржа, фильтры по периоду и площадке" />
+        </button>
+        <dl class="desk-preview__facts">
+          <div><dt>Объём</dt><dd>300 строк / 90 дн.</dd></div>
+          <div><dt>Инструменты</dt><dd>DataLens + Looker</dd></div>
+          <div><dt>Сверка с таблицей</dt><dd style="color:var(--desk-success);">0.00%</dd></div>
+        </dl>
+        <p class="desk-preview__question">Три готовых демо-сценария: контроль маржи, заявки в CRM без потерь и утренняя сводка собственника.</p>
+      </article>
+    </section>
+
+    <!-- Economics strip (.desk-example) -->
+    <section class="desk-shell desk-example" aria-labelledby="econ-title">
+      <div>
+        <p class="desk-eyebrow">Почему self-hosted n8n</p>
+        <h2 id="econ-title">Данные на вашем сервере — без платы за каждый запуск.</h2>
+        <a href="#pricing">Посмотреть сетку цен →</a>
+      </div>
+      <dl class="desk-example__values" aria-label="Ключевые параметры внедрения">
+        <div>
+          <dt>Сервер VPS (ориентир)</dt>
+          <dd>~400&nbsp;₽<span>/мес</span></dd>
+        </div>
+        <div>
+          <dt>Запуск базы</dt>
+          <dd>2–5&nbsp;дн.</dd>
+        </div>
+        <div class="desk-example__output">
+          <dt>Плата за операции</dt>
+          <dd>0&nbsp;₽<span>в n8n</span></dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="home">
+      <!-- 3 Demo Cases -->
+      <section id="cases" aria-labelledby="cases-title">
+        <div class="desk-shell">
+          <header class="home-heading">
+            <p class="desk-eyebrow">Честная витрина</p>
+            <h2 class="home-h2" id="cases-title">Три рабочих демо-кейса.</h2>
+            <p>
+              Все три сценария промаркированы как <strong>рабочие демо-прототипы</strong> на синтетических или обезличенных данных — не выдаются за оплаченные клиентские проекты. Проверены живыми прогонами в <code>n8n</code> с перехватом сбоев.
+            </p>
+          </header>
+
+          <div class="cases-list">
+            <!-- Case 1 -->
+            <article class="case-item" id="case-1">
+              <div class="case__grid">
+                <div>
+                  <div class="case-tags">
+                    <span class="tag tag--solid">Кейс 1</span>
+                    <span class="tag tag--demo">Рабочий демо-прототип</span>
+                    <span class="tag">Ozon / WB / Kaspi</span>
+                  </div>
+                  <h3 class="case-title">Автомониторинг цен конкурентов и контроль маржи с алертами в Telegram</h3>
+
+                  <dl class="verbs">
+                    <div>
+                      <dt>Боль</dt>
+                      <dd>Ручная проверка цен отстаёт от акций и роста комиссий. Менеджер демпингует вслед за конкурентом, не видя минимальную цену для целевой маржи.</dd>
+                    </div>
+                    <div>
+                      <dt>Решение</dt>
+                      <dd>Сценарий на self-hosted <code>n8n</code> (11 узлов): фид 12&nbsp;SKU → расчёт комиссии, логистики, прибыли и «пола цены» → снимок <code>PriceMonitor</code> и история <code>PriceMonitorLog</code> в Google Sheets → вкладка в Yandex DataLens → алерт в Telegram только при марже ниже 15%.</dd>
+                    </div>
+                    <div>
+                      <dt>Защита</dt>
+                      <dd>Экранирование строк от formula injection (минусовые разницы остаются числами), тихий лог при норме (<code>0</code> спама) и <code>Error Trigger</code> при падении источника.</dd>
+                    </div>
+                    <div>
+                      <dt>В бою</dt>
+                      <dd>Демо работает на синтетическом JSON-фиде (без обхода антибота и CAPTCHA). В проекте подключаются официальные API (<strong>Ozon Seller / WB / Kaspi</strong>) или легальный провайдер мониторинга.</dd>
+                    </div>
+                  </dl>
+
+                  <div class="case-meta-row">
+                    <div><span>Срок внедрения (MVP)</span><strong>3–5 рабочих дней</strong></div>
+                    <div><span>Ориентир цены</span><strong>12&nbsp;000–25&nbsp;000&nbsp;₽ (65&nbsp;000–140&nbsp;000&nbsp;₸)</strong></div>
+                  </div>
+
+                  <div class="case-actions">
+                    <button type="button" class="btn btn--primary" data-video-case="1">▶ Смотреть видео (75 сек)</button>
+                    <button type="button" class="btn btn--ghost btn--small" data-lightbox-src="media/datalens_case1_sku_margin.png" data-lightbox-title="Кейс 1 — Yandex DataLens: контроль маржи по SKU (90-дневная история orders_90d)">Увеличить скриншот</button>
+                  </div>
+                  <p class="case-hint">75 сек · крупные субтитры, музыка, SFX и реальный прогон <code>n8n</code> (синтетические данные 12&nbsp;SKU, без голоса).</p>
+                </div>
+
+                <div class="case__own">
+                  <button type="button" class="preview-shot-btn" data-lightbox-src="media/datalens_case1_sku_margin.png" data-lightbox-title="Кейс 1 — Контроль маржи (Yandex DataLens, 90 дней orders_90d; средняя маржа SKU-109 = 11,41%)">
+                    <img src="media/datalens_case1_sku_margin.png" alt="Дашборд Yandex DataLens — контроль маржи по SKU, Кейс 1" />
+                  </button>
+                  <div class="case-caption">
+                    <span>Yandex DataLens (90 дн.): SKU-109 — 11,41%</span>
+                    <span class="mono">0.00% diff</span>
+                  </div>
+                  <figure class="case__example">
+                    <figcaption class="case__example-title">Срабатывание порога в демо (SKU-109)</figcaption>
+                    <dl class="case__stats">
+                      <div><dt>Маржа (&lt;&nbsp;15%)</dt><dd class="is-danger">9,87%</dd></div>
+                      <div><dt>Пол цены 15%</dt><dd>4&nbsp;835&nbsp;₽</dd></div>
+                      <div><dt>В норме (15,77%)</dt><dd class="is-ok">0 алертов</dd></div>
+                    </dl>
+                  </figure>
+                  <div class="media-pills">
+                    <button type="button" class="btn btn--ghost btn--small" data-lightbox-src="media/datalens_demo_dashboard.png" data-lightbox-title="BI-срез (90 дней) — Yandex DataLens: выручка, прибыль, маржа, фильтры">BI-срез 90 дн.</button>
+                    <button type="button" class="btn btn--ghost btn--small" data-lightbox-src="media/looker_demo_dashboard.png" data-lightbox-title="Кросс-BI совместимость — Looker Studio (для клиентов РК / СНГ)">Looker Studio</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Case 2 -->
+            <article class="case-item" id="case-2">
+              <div class="case__grid">
+                <div>
+                  <div class="case-tags">
+                    <span class="tag tag--solid">Кейс 2</span>
+                    <span class="tag tag--demo">Рабочий демо-прототип</span>
+                    <span class="tag">AmoCRM · Битрикс24 · MAX</span>
+                  </div>
+                  <h3 class="case-title">ИИ-квалификатор заявок: Telegram → Google Sheets → AmoCRM + карточка менеджеру</h3>
+
+                  <dl class="verbs">
+                    <div>
+                      <dt>Боль</dt>
+                      <dd>Вечерние и выходные заявки остывают, контакты теряются при ручном переносе, а обычные боты без жёсткого прайса выдумывают скидки.</dd>
+                    </div>
+                    <div>
+                      <dt>Решение</dt>
+                      <dd>15 узлов <code>n8n</code> на обезличенном прайсе: антиспам до LLM → строгий JSON через Gemini 3.5 Flash-Lite → пересчёт цены кодом (анти-галлюцинации) → <strong>резерв Google Sheets ДО CRM</strong> → сделка и примечание в AmoCRM v4 → HTML-карточка в Telegram.</dd>
+                    </div>
+                    <div>
+                      <dt>Защита</dt>
+                      <dd>Мусор (<code>"???"</code>) отсекается до LLM, спорные запросы помечаются <code>needs_manager</code>, сбои API (<code>401/402/429/5xx</code>) ловит <code>Error Trigger</code> с <code>Retry 3×1500мс</code>.</dd>
+                    </div>
+                    <div>
+                      <dt>В бою</dt>
+                      <dd>Модули заменяются на <strong>Битрикс24</strong> (REST API / открытые линии) и <strong>MAX</strong> на VPS в РФ/РК (<code>152-ФЗ</code>). Free Tier LLM — только для демо; в проде Paid Tier или РФ-совместимый API.</dd>
+                    </div>
+                  </dl>
+
+                  <div class="case-meta-row">
+                    <div><span>Срок внедрения</span><strong>2–4 дн. база · 5–10 дн. комплекс</strong></div>
+                    <div><span>Ориентир цены</span><strong>10&nbsp;000–18&nbsp;000&nbsp;₽ (55&nbsp;000–100&nbsp;000&nbsp;₸)</strong></div>
+                  </div>
+
+                  <div class="case-actions">
+                    <button type="button" class="btn btn--primary" data-video-case="2">▶ Смотреть видео (75 сек)</button>
+                    <span class="tag tag--ok">4 живых сценария OK</span>
+                  </div>
+                  <p class="case-hint">75 сек · крупные субтитры, музыка, SFX и живые прогоны <code>n8n</code> (резерв Google Sheets + AmoCRM v4, без голоса).</p>
+                </div>
+
+                <div class="case__own">
+                  <div class="svg-frame" role="img" aria-label="Архитектура Кейса 2: Telegram/MAX, Pre-Validation, Gemini JSON, расчёт цены кодом, резерв Google Sheets до CRM, AmoCRM или Битрикс24, карточка менеджеру и Error Trigger">
+                    <svg viewBox="0 0 460 362" xmlns="http://www.w3.org/2000/svg">
+                      <defs>
+                        <marker id="arrowAccent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--desk-accent)" />
+                        </marker>
+                        <marker id="arrowDanger" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--desk-danger)" />
+                        </marker>
+                      </defs>
+
+                      <rect x="0" y="0" width="460" height="362" rx="10" fill="var(--desk-subtle)" />
+                      <text x="16" y="24" font-size="10.5" font-weight="700" fill="var(--desk-muted)" font-family="ui-monospace, Consolas, monospace">ПОТОК ЗАЯВКИ (15 УЗЛОВ · n8n)</text>
+
+                      <rect x="16" y="38" width="194" height="44" rx="8" fill="var(--desk-surface)" stroke="var(--desk-control)" stroke-width="1.2" />
+                      <text x="28" y="57" font-size="11.5" font-weight="700" fill="var(--desk-ink)" font-family="system-ui, sans-serif">1. Telegram / MAX (Webhook)</text>
+                      <text x="28" y="72" font-size="10" fill="var(--desk-muted)" font-family="system-ui, sans-serif">Входящее сообщение клиента</text>
+
+                      <rect x="250" y="38" width="194" height="44" rx="8" fill="var(--desk-surface)" stroke="var(--desk-control)" stroke-width="1.2" />
+                      <text x="262" y="57" font-size="11.5" font-weight="700" fill="var(--desk-ink)" font-family="system-ui, sans-serif">2. Антиспам / Pre-Validation</text>
+                      <text x="262" y="72" font-size="10" fill="var(--desk-muted)" font-family="system-ui, sans-serif">Мусор ("???") отсекается до LLM</text>
+
+                      <line x1="210" y1="60" x2="248" y2="60" stroke="var(--desk-accent)" stroke-width="1.6" marker-end="url(#arrowAccent)" />
+                      <path d="M 347 82 L 347 98 L 113 98 L 113 114" fill="none" stroke="var(--desk-accent)" stroke-width="1.6" marker-end="url(#arrowAccent)" />
+
+                      <rect x="16" y="116" width="194" height="46" rx="8" fill="var(--desk-result)" stroke="var(--desk-control)" stroke-width="1.2" />
+                      <text x="28" y="135" font-size="11.5" font-weight="700" fill="var(--desk-ink)" font-family="system-ui, sans-serif">3. Gemini 3.5 Flash-Lite</text>
+                      <text x="28" y="151" font-size="10" fill="var(--desk-muted)" font-family="system-ui, sans-serif">Строгий JSON Schema по прайсу</text>
+
+                      <rect x="250" y="116" width="194" height="46" rx="8" fill="var(--desk-result)" stroke="var(--desk-control)" stroke-width="1.2" />
+                      <text x="262" y="135" font-size="11.5" font-weight="700" fill="var(--desk-ink)" font-family="system-ui, sans-serif">4. Расчёт цены кодом</text>
+                      <text x="262" y="151" font-size="9.2" fill="var(--desk-muted)" font-family="system-ui, sans-serif">Анти-галлюцинации · needs_manager</text>
+
+                      <line x1="210" y1="139" x2="248" y2="139" stroke="var(--desk-accent)" stroke-width="1.6" marker-end="url(#arrowAccent)" />
+                      <path d="M 347 162 L 347 178 L 230 178 L 230 192" fill="none" stroke="var(--desk-accent)" stroke-width="1.6" marker-end="url(#arrowAccent)" />
+
+                      <rect x="34" y="194" width="392" height="46" rx="8" fill="var(--desk-highlight)" stroke="var(--desk-accent)" stroke-width="1.5" />
+                      <text x="48" y="213" font-size="11.5" font-weight="700" fill="var(--desk-ink)" font-family="system-ui, sans-serif">5. Резерв Google Sheets (Case2Leads) — ДО CRM</text>
+                      <text x="48" y="229" font-size="10" fill="var(--desk-muted)" font-family="system-ui, sans-serif">16 столбцов · экранирование строк · 0% потерь при сбое</text>
+
+                      <path d="M 145 240 L 145 256 L 113 256 L 113 266" fill="none" stroke="var(--desk-accent)" stroke-width="1.6" marker-end="url(#arrowAccent)" />
+                      <path d="M 315 240 L 315 256 L 347 256 L 347 266" fill="none" stroke="var(--desk-accent)" stroke-width="1.6" marker-end="url(#arrowAccent)" />
+
+                      <rect x="16" y="268" width="194" height="46" rx="8" fill="var(--desk-success-bg)" stroke="var(--desk-success)" stroke-width="1.2" />
+                      <text x="28" y="287" font-size="11.5" font-weight="700" fill="var(--desk-ink)" font-family="system-ui, sans-serif">6. AmoCRM v4 / Битрикс24</text>
+                      <text x="28" y="303" font-size="10" fill="var(--desk-muted)" font-family="system-ui, sans-serif">Сделка #37253281 + примечание</text>
+
+                      <rect x="250" y="268" width="194" height="46" rx="8" fill="var(--desk-success-bg)" stroke="var(--desk-success)" stroke-width="1.2" />
+                      <text x="262" y="287" font-size="10.8" font-weight="700" fill="var(--desk-ink)" font-family="system-ui, sans-serif">7. Telegram-карточка (HTML)</text>
+                      <text x="262" y="303" font-size="10" fill="var(--desk-muted)" font-family="system-ui, sans-serif">Сводка менеджеру без сбоев</text>
+
+                      <rect x="16" y="326" width="422" height="24" rx="6" fill="var(--desk-danger-bg)" stroke="var(--desk-danger)" stroke-width="1.1" />
+                      <text x="227" y="342" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--desk-danger)" font-family="ui-monospace, Consolas, monospace">Error Trigger · перехват 401/402/429/5xx · Retry 3×1500мс</text>
+
+                      <line x1="444" y1="60" x2="452" y2="60" stroke="var(--desk-danger)" stroke-width="1.2" stroke-dasharray="3 3" />
+                      <line x1="452" y1="60" x2="452" y2="338" stroke="var(--desk-danger)" stroke-width="1.2" stroke-dasharray="3 3" />
+                      <line x1="452" y1="338" x2="440" y2="338" stroke="var(--desk-danger)" stroke-width="1.2" marker-end="url(#arrowDanger)" />
+                      <line x1="113" y1="314" x2="113" y2="324" stroke="var(--desk-danger)" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrowDanger)" />
+                    </svg>
+                  </div>
+                  <div class="case-caption">
+                    <span>Перенос на Битрикс24 и MAX без переписывания ядра</span>
+                    <span class="mono">Case2Leads #4–#6</span>
+                  </div>
+                  <figure class="case__example">
+                    <figcaption class="case__example-title">Фактические прогоны n8n (24.12.2026)</figcaption>
+                    <dl class="case__stats">
+                      <div><dt>Сбой CRM (31→32)</dt><dd class="is-ok">0% потерь</dd></div>
+                      <div><dt>Горячий лид (33)</dt><dd>12&nbsp;000&nbsp;₽</dd></div>
+                      <div><dt>Вне прайса (34)</dt><dd>менеджер</dd></div>
+                    </dl>
+                  </figure>
+                </div>
+              </div>
+            </article>
+
+            <!-- Case 3 -->
+            <article class="case-item" id="case-3">
+              <div class="case__grid">
+                <div>
+                  <div class="case-tags">
+                    <span class="tag tag--solid">Кейс 3</span>
+                    <span class="tag tag--demo">Рабочий демо-прототип</span>
+                    <span class="tag">P&amp;L · ДДС · Запасы</span>
+                  </div>
+                  <h3 class="case-title">Утренний автоотчёт собственника: 5 цифр прибыли, кассы и запасов в Telegram в 08:30</h3>
+
+                  <dl class="verbs">
+                    <div>
+                      <dt>Боль</dt>
+                      <dd>«Прибыль по отчёту есть, а денег платить поставщикам нет». Ручное сведение Excel занимает до 2 часов каждое утро и поздно показывает кассовый разрыв и затоваренный склад.</dd>
+                    </div>
+                    <div>
+                      <dt>Решение</dt>
+                      <dd>Короткая сводка из <strong>5 цифр в Telegram в 08:30 за 1 минуту</strong>: выручка, чистая прибыль и маржа, остаток ДДС, прогноз кассы через 7 дней и дни запаса (плюс динамика WoW) — с наглядной панелью для разбора деталей.</dd>
+                    </div>
+                    <div>
+                      <dt>Защита</dt>
+                      <dd>Режим <code>alert_only</code> (в норме бот молчит без спама), сверка <code>0.00%</code> между кодом, таблицей, Telegram и панелью, экранирование формул и <code>Error Trigger</code>.</dd>
+                    </div>
+                    <div>
+                      <dt>В бою</dt>
+                      <dd>Демо собрано на синтетической компании «Демо-ПромТорг» (60 дней). В реальном проекте подключаются <strong>1С (выгрузки / OData / HTTP)</strong>, <strong>МойСклад API</strong>, банковские выписки или CRM.</dd>
+                    </div>
+                  </dl>
+
+                  <div class="case-meta-row">
+                    <div><span>Срок внедрения (база)</span><strong>2–4 рабочих дня</strong></div>
+                    <div><span>Ориентир цены</span><strong>10&nbsp;000–20&nbsp;000&nbsp;₽ (55&nbsp;000–110&nbsp;000&nbsp;₸)</strong></div>
+                  </div>
+
+                  <div class="case-actions">
+                    <button type="button" class="btn btn--primary" data-video-case="3">▶ Смотреть видео (75 сек)</button>
+                    <button type="button" class="btn btn--ghost btn--small" data-lightbox-src="media/datalens_case3_owner_digest.png" data-lightbox-title="Кейс 3 — Управленческая панель «Сводка собственника» (P&L, ДДС, оборачиваемость запасов)">Увеличить скриншот</button>
+                  </div>
+                  <p class="case-hint">75 сек · крупные субтитры, музыка, SFX и 4 живых прогона <code>n8n</code> (<code>OK</code>, <code>ALERT</code>, анти-спам, сбой, без голоса).</p>
+                </div>
+
+                <div class="case__own">
+                  <button type="button" class="preview-shot-btn" data-lightbox-src="media/datalens_case3_owner_digest.png" data-lightbox-title="Кейс 3 — Сводка собственника (Демо-ПромТорг, 60 дней, сверка 0.00% по всем 6 KPI)">
+                    <img src="media/datalens_case3_owner_digest.png" alt="Управленческая панель Сводка собственника — Кейс 3" />
+                  </button>
+                  <div class="case-caption">
+                    <span>Тревожная неделя: выручка 2,2&nbsp;млн&nbsp;₽, ДДС 325&nbsp;тыс.&nbsp;₽</span>
+                    <span class="mono">0.00% diff</span>
+                  </div>
+                  <figure class="case__example">
+                    <figcaption class="case__example-title">Контраст прибыли и кассы (exec 36)</figcaption>
+                    <dl class="case__stats">
+                      <div><dt>Прибыль (7&nbsp;дн.)</dt><dd class="is-ok">+310&nbsp;000&nbsp;₽</dd></div>
+                      <div><dt>Прогноз (7&nbsp;дн.)</dt><dd class="is-danger">−155&nbsp;000&nbsp;₽</dd></div>
+                      <div><dt>Склад (&gt;&nbsp;45&nbsp;дн.)</dt><dd>55,72&nbsp;дн.</dd></div>
+                    </dl>
+                  </figure>
+                  <div class="media-pills">
+                    <span class="tag tag--ok">exec 35: OK</span>
+                    <span class="tag tag--bad">exec 36: 2 тревоги</span>
+                    <span class="tag">exec 39: anti-spam</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 Steps (.steps__list from home.css) -->
+      <section class="section--subtle" id="process" aria-labelledby="process-title">
+        <div class="desk-shell">
+          <header class="home-heading">
+            <p class="desk-eyebrow">Порядок работы</p>
+            <h2 class="home-h2" id="process-title">Четыре шага до рабочего запуска.</h2>
+            <p>Без бесконечных ТЗ и оплаты вслепую: сначала проверяемый кусок на ваших данных, затем полный перенос на ваш сервер.</p>
+          </header>
+
+          <ol class="steps__list">
+            <li>
+              <span class="step__n" aria-hidden="true">1</span>
+              <div>
+                <h3>Короткий бриф (15 мин)</h3>
+                <p>Смотрим источник данных или CRM, где теряется время/деньги, и какую цифру важно контролировать.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step__n" aria-hidden="true">2</span>
+              <div>
+                <h3>Мини-демо (1–2 ч)</h3>
+                <p>Показываем рабочий фрагмент, фиксируем маршрут данных, риски API/152-ФЗ, срок и точную цену.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step__n" aria-hidden="true">3</span>
+              <div>
+                <h3>Сборка и сверка 0%</h3>
+                <p>Прогоняем штатный сценарий, аномалию, антиспам и падение API — сверяем каждую цифру с таблицей.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step__n" aria-hidden="true">4</span>
+              <div>
+                <h3>Запуск на вашем VPS</h3>
+                <p>Деплоим в Docker с бэкапами и инструкцией; при желании остаёмся на ежемесячной поддержке.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Live Production Projects (.topic-block rows) -->
+      <section id="production" aria-labelledby="production-title">
+        <div class="desk-shell">
+          <header class="home-heading">
+            <p class="desk-eyebrow">В сети прямо сейчас</p>
+            <h2 class="home-h2" id="production-title">Живые продакшн-проекты.</h2>
+            <p>Подтверждение, что системы доводятся до продакшена с хостингом, оплатами, данными и поддержкой — не только локальные макеты.</p>
+          </header>
+
+          <div>
+            <article class="topic-block">
+              <p class="topic-block__n">
+                <span>Проект 01</span>
+                <span class="tag tag--ok">Production · VPS</span>
+              </p>
+              <div>
+                <h3 class="topic-block__title">Ownwise</h3>
+                <p class="topic-block__desc">Действующая EdTech-платформа: TypeScript / Astro, SQLite и Caddy на VPS, приём оплат, ИИ-фидбек, 10 интерактивных калькуляторов, техническое SEO и локальный маркетинговый дашборд.</p>
+              </div>
+              <div class="topic-block__action">
+                <a class="btn btn--secondary btn--small" href="https://learnownwise.com" target="_blank" rel="noopener noreferrer">Открыть сайт ↗</a>
+                <span class="mono note">learnownwise.com</span>
+              </div>
+            </article>
+
+            <article class="topic-block">
+              <p class="topic-block__n">
+                <span>Проект 02</span>
+                <span class="tag tag--ok">Клиентский сайт</span>
+              </p>
+              <div>
+                <h3 class="topic-block__title">World of Food</h3>
+                <p class="topic-block__desc">Клиентский сайт-каталог кейтеринга с автоматической сборкой меню из Excel, калькуляцией позиций и подготовкой запуска на локальных площадках.</p>
+              </div>
+              <div class="topic-block__action">
+                <a class="btn btn--secondary btn--small" href="https://glkdop.github.io/worldoffood54" target="_blank" rel="noopener noreferrer">Открыть сайт ↗</a>
+                <span class="mono note">worldoffood54</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing (.offer__blocks) -->
+      <section class="section--subtle" id="pricing" aria-labelledby="pricing-title">
+        <div class="desk-shell">
+          <header class="home-heading">
+            <p class="desk-eyebrow">Стартовая сетка · РФ и Казахстан</p>
+            <h2 class="home-h2" id="pricing-title">Цены в ₽ и ₸ без скрытых подписок.</h2>
+            <p>Для первых коммерческих внедрений в СНГ держу старт ниже рынка на ~25–35% ради скорости сделок и реальных отзывов.</p>
+          </header>
+
+          <div class="offer__blocks">
+            <article class="offer__block">
+              <h3 class="offer__block-title">Пилот / аудит</h3>
+              <div class="pack-price__amount">0&nbsp;₽ · 3&nbsp;000–5&nbsp;000&nbsp;₽</div>
+              <div class="pack-price__kzt">15&nbsp;000–25&nbsp;000&nbsp;₸</div>
+              <ul class="offer__outcomes">
+                <li>Бесплатное мини-демо на 1–2&nbsp;ч (фрагмент вашей задачи).</li>
+                <li>Либо расчёт и разбор таблиц за 3&nbsp;000–5&nbsp;000&nbsp;₽ с зачётом в проект.</li>
+              </ul>
+            </article>
+
+            <article class="offer__block offer__block--featured">
+              <h3 class="offer__block-title">Базовые связки</h3>
+              <div class="pack-price__amount">10&nbsp;000–25&nbsp;000&nbsp;₽</div>
+              <div class="pack-price__kzt">55&nbsp;000–140&nbsp;000&nbsp;₸</div>
+              <ul class="offer__outcomes">
+                <li>TG → Sheets / CRM + алерты: 10&nbsp;000–18&nbsp;000&nbsp;₽ (2–4&nbsp;дн.).</li>
+                <li>Финмодель + автосводка в TG: 10&nbsp;000–20&nbsp;000&nbsp;₽ (2–4&nbsp;дн.).</li>
+                <li>API / фид → маржа + дашборд: 12&nbsp;000–25&nbsp;000&nbsp;₽ (3–5&nbsp;дн.).</li>
+              </ul>
+            </article>
+
+            <article class="offer__block">
+              <h3 class="offer__block-title">Комплекс под ключ</h3>
+              <div class="pack-price__amount">30&nbsp;000–70&nbsp;000&nbsp;₽</div>
+              <div class="pack-price__kzt">165&nbsp;000–380&nbsp;000&nbsp;₸</div>
+              <ul class="offer__outcomes">
+                <li>1С / МойСклад / несколько площадок / Битрикс24 / MAX.</li>
+                <li>Живой LLM API, антиспам и резервный слой.</li>
+                <li>Docker-деплой на ваш VPS (5–10&nbsp;раб.&nbsp;дн.).</li>
+              </ul>
+            </article>
+
+            <article class="offer__block">
+              <h3 class="offer__block-title">Поддержка (ретейнер)</h3>
+              <div class="pack-price__amount">10&nbsp;000–25&nbsp;000&nbsp;₽/мес</div>
+              <div class="pack-price__kzt">55&nbsp;000–140&nbsp;000&nbsp;₸/мес</div>
+              <ul class="offer__outcomes">
+                <li>Мониторинг ошибок и доступности сценариев.</li>
+                <li>Обновление прайсов, промптов и лимитов CRM.</li>
+                <li>Небольшие доработки без найма в штат.</li>
+              </ul>
+            </article>
+          </div>
+
+          <p class="topics__pack">
+            Указаны рабочие рыночные ориентиры (не публичная оферта). Точная сумма фиксируется после просмотра ваших источников данных. Вне бирж — поэтапная оплата (предоплата <strong>30–50%</strong> на карту РФ/РК), на Freelancehunt — официальный «Сейф». Сторонние «ссылки безопасной сделки» в Telegram не использую.
+          </p>
+        </div>
+      </section>
+
+      <!-- FAQ (.faq__grid + .qa) -->
+      <section id="faq" aria-labelledby="faq-title">
+        <div class="desk-shell faq__grid">
+          <div class="home-heading" style="margin-bottom:0;">
+            <p class="desk-eyebrow">Честно о деталях</p>
+            <h2 class="home-h2" id="faq-title">Перед стартом.</h2>
+          </div>
+
+          <div>
+            <details class="qa">
+              <summary class="qa__q">Это реальные платные кейсы клиентов?</summary>
+              <p class="qa__a">Нет, честно: все 3 сценария — рабочие демо-прототипы на синтетических и обезличенных данных. Живой продакшн подтверждают проекты learnownwise.com и worldoffood54. Поэтому на первые заказы даю старт ниже рынка и готов собрать мини-демо на 1–2 часа под вашу задачу.</p>
+            </details>
+            <details class="qa">
+              <summary class="qa__q">Может ли ИИ выдумать клиенту скидку или неверную цену?</summary>
+              <p class="qa__a">Нет: нейросеть только распознаёт намерение и параметры запроса в строгий JSON. Итоговую сумму всегда считает детерминированный код строго по прайсу; корпоративные и нестандартные запросы сразу получают флаг needs_manager и уходят менеджеру.</p>
+            </details>
+            <details class="qa">
+              <summary class="qa__q">Что будет, если сломается API или кончится тариф CRM?</summary>
+              <p class="qa__a">Во всех связках стоит Error Trigger с алертом о сбое, а в Кейсе 2 каждая заявка пишется в резервную Google Таблицу ДО запроса в CRM. Ни один лид не пропадает молча.</p>
+            </details>
+            <details class="qa">
+              <summary class="qa__q">Работаете с Битрикс24, MAX, 1С и 152-ФЗ?</summary>
+              <p class="qa__a">Да: ядро от конкретной CRM не зависит. Под Битрикс24 меняются узлы записи на REST API / вебхуки, под MAX добавляется адаптер API на VPS в РФ/РК. В проде LLM переключается на Paid Tier без обучения либо РФ-совместимый API. Для управленки подключаются 1С (выгрузки/OData/HTTP) и МойСклад API.</p>
+            </details>
+            <details class="qa">
+              <summary class="qa__q">А если я захочу передать поддержку другому специалисту?</summary>
+              <p class="qa__a">Сценарий живёт на вашем VPS, экспортируется в стандартный JSON и сопровождается короткой документацией. Пароли и ключи хранятся только в ваших Credentials / .env.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final CTA (.final) -->
+      <section class="section--subtle" id="contact" aria-labelledby="contact-title">
+        <div class="desk-shell final__inner">
+          <div>
+            <p class="desk-eyebrow">Связаться</p>
+            <h2 class="home-h2" id="contact-title">Опишите задачу — предложу схему и срок.</h2>
+            <p>Пришлите 2–3 строки: какая сейчас таблица, CRM или площадка и сколько времени уходит вручную. Отвечу маршрутом автоматизации, честными ограничениями и ориентиром бюджета в&nbsp;₽ или&nbsp;₸.</p>
+          </div>
+          <div class="final__actions">
+            <a class="btn btn--primary desk-hero__start" id="mainTgBtn" href="#contact" data-tg-link="true">Написать в Telegram</a>
+            <span class="note" id="tgStatusHint">Ответ обычно в течение дня · без спама</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="desk-shell">
+      <nav class="site-footer__links" aria-label="Ссылки в подвале">
+        <a href="#cases">3 демо-кейса</a>
+        <a href="#process">Как работаю</a>
+        <a href="#production">Продакшн</a>
+        <a href="#pricing">Цены</a>
+        <a href="#faq">Вопросы</a>
+      </nav>
+      <p><strong>Никита Шмелёв</strong> · n8n, автоматизация данных и управленческий BI (РФ / Казахстан).</p>
+      <p>Без рекламы и сторонних трекеров. Все 3 кейса — рабочие демо-прототипы на синтетических/обезличенных данных.</p>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="modal-backdrop" id="lightboxModal" hidden role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 class="modal-title" id="lightboxTitle">Просмотр скриншота</h3>
+        <button type="button" class="btn btn--ghost btn--small" id="lightboxClose" aria-label="Закрыть">Закрыть ×</button>
+      </div>
+      <div class="modal-body">
+        <img id="lightboxImg" alt="" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Preview Modal -->
+  <div class="modal-backdrop" id="videoModal" hidden role="dialog" aria-modal="true" aria-labelledby="videoTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 class="modal-title" id="videoTitle">Предпросмотр видео</h3>
+        <button type="button" class="btn btn--ghost btn--small" id="videoClose" aria-label="Закрыть">Закрыть ×</button>
+      </div>
+      <div class="modal-body">
+        <video id="videoPlayer" controls playsinline preload="metadata"></video>
+        <div class="modal-fallback" id="videoFallback" hidden></div>
+        <p class="modal-info-text note" id="videoNote"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Navigation Modal -->
+  <div class="modal-backdrop" id="mobileMenuModal" hidden role="dialog" aria-modal="true" aria-labelledby="mobileMenuTitle">
+    <div class="modal-dialog modal-dialog--narrow">
+      <div class="modal-head">
+        <h3 class="modal-title" id="mobileMenuTitle">Разделы</h3>
+        <button type="button" class="btn btn--ghost btn--small" id="mobileMenuClose" aria-label="Закрыть меню">Закрыть ×</button>
+      </div>
+      <div class="modal-body">
+        <nav class="mobile-menu-panel" aria-label="Мобильная навигация">
+          <a href="#cases" data-mobile-nav>3 демо-кейса <span>→</span></a>
+          <a href="#process" data-mobile-nav>Как работаю <span>→</span></a>
+          <a href="#production" data-mobile-nav>Продакшн-проекты <span>→</span></a>
+          <a href="#pricing" data-mobile-nav>Цены и оплата <span>→</span></a>
+          <a href="#faq" data-mobile-nav>Частые вопросы <span>→</span></a>
+          <a href="#contact" data-mobile-nav data-tg-link="true">Написать в Telegram <span>✈</span></a>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Config Notice Modal -->
+  <div class="modal-backdrop" id="tgModal" hidden role="dialog" aria-modal="true" aria-labelledby="tgModalTitle">
+    <div class="modal-dialog modal-dialog--narrow">
+      <div class="modal-head">
+        <h3 class="modal-title" id="tgModalTitle">Контакт Telegram не задан</h3>
+        <button type="button" class="btn btn--ghost btn--small" id="tgModalClose" aria-label="Закрыть">Закрыть ×</button>
+      </div>
+      <div class="modal-body" style="align-items:flex-start;">
+        <p class="modal-info-text">
+          Перед публикацией портфолио замените плейсхолдер <code>"@ваш_telegram"</code> в объекте <code>PORTFOLIO_CONFIG</code> (в начале <code>&lt;script&gt;</code> внутри <code>portfolio/index.html</code>) на ваш публичный <code>@username</code>.
+        </p>
+        <p class="modal-info-text note">
+          После замены все кнопки связи автоматически превратятся в ссылки <code>https://t.me/...</code>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ЕДИНЫЙ КОНФИГ ПУБЛИКАЦИИ
+     * Замените плейсхолдеры здесь один раз — вся страница обновится автоматически.
+     */
+    const PORTFOLIO_CONFIG = {
+      // Публичный ник Telegram, например "@nikita_n8n"
+      telegramUsername: "@uburameram",
+
+      // Кейс 1: актуальная публичная ссылка Яндекс.Диска (обновлено 26.12.2026: субтитры + SFX + музыка, без голоса)
+      case1VideoUrl: "https://disk.yandex.ru/i/AuZHtOazt2VF0Q",
+      case1LocalFallback: "media/case1_price_monitor_demo.mp4",
+      case1Title: "Кейс 1 — Автомониторинг цен и маржи (75 сек, субтитры и музыка)",
+
+      // Кейс 2: актуальная публичная ссылка Яндекс.Диска (обновлено 26.12.2026: субтитры + SFX + музыка, без голоса)
+      case2VideoUrl: "https://disk.yandex.ru/i/x7sKEi3wzoD12Q",
+      case2LocalFallback: "media/case2_ai_lead_qualifier_demo.mp4",
+      case2Title: "Кейс 2 — ИИ-квалификатор заявок TG → Sheets → AmoCRM (75 сек, субтитры и музыка)",
+
+      // Кейс 3: актуальная публичная ссылка Яндекс.Диска (обновлено 26.12.2026: субтитры + SFX + музыка, без голоса)
+      case3VideoUrl: "https://disk.yandex.ru/i/TCVecLW-opQt9w",
+      case3LocalFallback: "media/case3_owner_digest_demo.mp4",
+      case3Title: "Кейс 3 — Утренний автоотчёт собственника (75 сек, субтитры и музыка)"
+    };
+
+    (function () {
+      const html = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+      const themeLabel = document.getElementById('themeLabel');
+      const metaThemeColor = document.getElementById('metaThemeColor');
+
+      const MOON_PATH = '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path>';
+      const SUN_PATH = '<circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"></path>';
+
+      function applyTheme(theme) {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        html.setAttribute('data-theme', next);
+        themeIcon.innerHTML = next === 'dark' ? SUN_PATH : MOON_PATH;
+        themeLabel.textContent = next === 'dark' ? 'Светлая' : 'Тёмная';
+        if (metaThemeColor) metaThemeColor.setAttribute('content', next === 'dark' ? '#131d17' : '#f6f6ee');
+        try { localStorage.setItem('portfolio_theme', next); } catch (err) {}
+      }
+
+      applyTheme(html.getAttribute('data-theme') || 'light');
+      themeToggle.addEventListener('click', function () {
+        applyTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      // Настройка ссылок Telegram
+      const rawTg = String(PORTFOLIO_CONFIG.telegramUsername || '').trim();
+      const isTgPlaceholder = !rawTg || rawTg === '@ваш_telegram' || rawTg.includes('[');
+      const cleanTg = rawTg.replace(/^@+/, '');
+      const tgModal = document.getElementById('tgModal');
+      const tgStatusHint = document.getElementById('tgStatusHint');
+
+      document.querySelectorAll('[data-tg-link]').forEach(function (el) {
+        if (!isTgPlaceholder && /^[A-Za-z0-9_]{3,64}$/.test(cleanTg)) {
+          el.setAttribute('href', 'https://t.me/' + cleanTg);
+          el.setAttribute('target', '_blank');
+          el.setAttribute('rel', 'noopener noreferrer');
+        } else {
+          el.setAttribute('href', '#contact');
+          el.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            openModal(tgModal);
+          });
+        }
+      });
+
+      if (!isTgPlaceholder && /^[A-Za-z0-9_]{3,64}$/.test(cleanTg) && tgStatusHint) {
+        tgStatusHint.textContent = 'Публичный контакт: @' + cleanTg;
+      }
+
+      // Полоса режима предпросмотра (показывается только пока в PORTFOLIO_CONFIG есть плейсхолдеры)
+      const pendingItems = [];
+      if (isTgPlaceholder) pendingItems.push('Telegram');
+      if (!/^https:\/\//i.test(String(PORTFOLIO_CONFIG.case2VideoUrl || '').trim())) pendingItems.push('ссылка Кейса 2');
+      if (!/^https:\/\//i.test(String(PORTFOLIO_CONFIG.case3VideoUrl || '').trim())) pendingItems.push('ссылка Кейса 3');
+      const draftNotice = document.getElementById('draftNotice');
+      const draftPlaceholdersList = document.getElementById('draftPlaceholdersList');
+      const draftNoticeClose = document.getElementById('draftNoticeClose');
+      if (pendingItems.length > 0 && draftNotice) {
+        draftPlaceholdersList.textContent = pendingItems.join(', ');
+        draftNotice.hidden = false;
+      }
+      if (draftNoticeClose) {
+        draftNoticeClose.addEventListener('click', function () {
+          draftNotice.hidden = true;
+        });
+      }
+
+      // Модальные окна с возвратом фокуса
+      const lightboxModal = document.getElementById('lightboxModal');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxTitle = document.getElementById('lightboxTitle');
+      const videoModal = document.getElementById('videoModal');
+      const videoPlayer = document.getElementById('videoPlayer');
+      const videoTitle = document.getElementById('videoTitle');
+      const videoFallback = document.getElementById('videoFallback');
+      const videoNote = document.getElementById('videoNote');
+      const mobileMenuModal = document.getElementById('mobileMenuModal');
+      const menuToggle = document.getElementById('menuToggle');
+      let lastFocusEl = null;
+
+      function openModal(modal, triggerEl) {
+        if (!modal) return;
+        lastFocusEl = triggerEl || document.activeElement;
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (modal === mobileMenuModal && menuToggle) {
+          menuToggle.setAttribute('aria-expanded', 'true');
+        }
+        const closeBtn = modal.querySelector('.modal-head button');
+        if (closeBtn) closeBtn.focus();
+      }
+
+      function closeModal(modal) {
+        if (!modal) return;
+        modal.hidden = true;
+        if (modal === videoModal) {
+          videoPlayer.pause();
+          videoPlayer.removeAttribute('src');
+          videoPlayer.load();
+        }
+        if (modal === lightboxModal) {
+          lightboxImg.removeAttribute('src');
+        }
+        if (modal === mobileMenuModal && menuToggle) {
+          menuToggle.setAttribute('aria-expanded', 'false');
+        }
+        document.body.style.overflow = '';
+        if (lastFocusEl && typeof lastFocusEl.focus === 'function') {
+          lastFocusEl.focus();
+          lastFocusEl = null;
+        }
+      }
+
+      if (menuToggle) {
+        menuToggle.addEventListener('click', function () {
+          openModal(mobileMenuModal, menuToggle);
+        });
+      }
+
+      document.querySelectorAll('[data-mobile-nav]').forEach(function (link) {
+        link.addEventListener('click', function () {
+          if (!link.hasAttribute('data-tg-link')) {
+            closeModal(mobileMenuModal);
+          } else {
+            mobileMenuModal.hidden = true;
+            if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+            if (!isTgPlaceholder) document.body.style.overflow = '';
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-lightbox-src]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const src = btn.getAttribute('data-lightbox-src') || '';
+          const title = btn.getAttribute('data-lightbox-title') || 'Просмотр скриншота';
+          lightboxImg.setAttribute('src', src);
+          lightboxImg.setAttribute('alt', title);
+          lightboxTitle.textContent = title;
+          openModal(lightboxModal, btn);
+        });
+      });
+
+      function getCaseVideo(num) {
+        if (num === '1') {
+          return {
+            url: PORTFOLIO_CONFIG.case1VideoUrl,
+            local: PORTFOLIO_CONFIG.case1LocalFallback,
+            title: PORTFOLIO_CONFIG.case1Title,
+            note: '75 сек · крупные субтитры, музыка, SFX и реальные прогоны n8n (без голоса).'
+          };
+        }
+        if (num === '2') {
+          return {
+            url: PORTFOLIO_CONFIG.case2VideoUrl,
+            local: PORTFOLIO_CONFIG.case2LocalFallback,
+            title: PORTFOLIO_CONFIG.case2Title,
+            note: '75 сек · крупные субтитры, музыка, SFX и живые прогоны n8n (резерв Google Sheets + AmoCRM v4).'
+          };
+        }
+        return {
+          url: PORTFOLIO_CONFIG.case3VideoUrl,
+          local: PORTFOLIO_CONFIG.case3LocalFallback,
+          title: PORTFOLIO_CONFIG.case3Title,
+          note: '75 сек · крупные субтитры, музыка, SFX и 4 живых прогона n8n (OK, ALERT, анти-спам, сбой).'
+        };
+      }
+
+      document.querySelectorAll('[data-video-case]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const num = btn.getAttribute('data-video-case');
+          const item = getCaseVideo(num);
+          if (item.url && /^https:\/\//i.test(item.url.trim())) {
+            window.open(item.url.trim(), '_blank', 'noopener,noreferrer');
+            return;
+          }
+          videoTitle.textContent = item.title;
+          videoFallback.hidden = true;
+          videoPlayer.hidden = false;
+          videoNote.textContent = item.note;
+          videoPlayer.onerror = function () {
+            videoPlayer.hidden = true;
+            videoFallback.hidden = false;
+            videoFallback.innerHTML =
+              'Локальный видеофайл <code>' + item.local + '</code> недоступен на этом хостинге. ' +
+              'Подставьте публичную ссылку (Яндекс.Диск / YouTube) в <code>PORTFOLIO_CONFIG.case' + num + 'VideoUrl</code>.';
+          };
+          videoPlayer.setAttribute('src', item.local);
+          openModal(videoModal, btn);
+        });
+      });
+
+      document.getElementById('lightboxClose').addEventListener('click', function () { closeModal(lightboxModal); });
+      document.getElementById('videoClose').addEventListener('click', function () { closeModal(videoModal); });
+      document.getElementById('tgModalClose').addEventListener('click', function () { closeModal(tgModal); });
+      document.getElementById('mobileMenuClose').addEventListener('click', function () { closeModal(mobileMenuModal); });
+
+      [lightboxModal, videoModal, tgModal, mobileMenuModal].forEach(function (modal) {
+        modal.addEventListener('click', function (ev) {
+          if (ev.target === modal) closeModal(modal);
+        });
+      });
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') {
+          [lightboxModal, videoModal, tgModal, mobileMenuModal].forEach(function (modal) {
+            if (!modal.hidden) closeModal(modal);
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
